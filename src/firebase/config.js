@@ -11,17 +11,26 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID
 }
 
-const missing = Object.entries(firebaseConfig)
+export const missingKeys = Object.entries(firebaseConfig)
   .filter(([, v]) => !v)
-  .map(([k]) => k)
+  .map(([k]) => `VITE_FIREBASE_${k.replace(/([A-Z])/g, '_$1').toUpperCase()}`)
 
-if (missing.length) {
+export const firebaseReady = missingKeys.length === 0
+
+let firebaseApp = null
+let auth = null
+let db = null
+let googleProvider = null
+
+if (firebaseReady) {
+  firebaseApp = initializeApp(firebaseConfig)
+  auth = getAuth(firebaseApp)
+  db = getFirestore(firebaseApp)
+  googleProvider = new GoogleAuthProvider()
+} else {
   console.warn(
-    `[Firebase] Missing env vars: ${missing.join(', ')}. Copy .env.example to .env and fill in values from your Firebase console.`
+    `[Firebase] Config em falta: ${missingKeys.join(', ')}. Define os secrets/env vars e recarrega.`
   )
 }
 
-export const firebaseApp = initializeApp(firebaseConfig)
-export const auth = getAuth(firebaseApp)
-export const db = getFirestore(firebaseApp)
-export const googleProvider = new GoogleAuthProvider()
+export { firebaseApp, auth, db, googleProvider }
